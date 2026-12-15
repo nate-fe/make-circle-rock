@@ -22,7 +22,7 @@ export const NAME_MAX = 6;
 export const DEFAULT_NAME = "돌쇠";
 export const STORAGE_KEY = "toegeun-dol-v3";
 /** 만든 사람. 메인 화면 아래, 사진 맨 아래 줄에 들어간다 */
-export const CREDIT = "@yoonzeen";
+export const CREDIT = "@_zeened";
 
 export const REWARD = {
   start: 20,
