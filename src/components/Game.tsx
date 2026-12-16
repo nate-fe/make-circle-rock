@@ -16,6 +16,7 @@ import { formatRecord, recordMs, recordPhrase } from "@/lib/record";
 import WorkTimeline from "./WorkTimeline";
 import CoinTip from "./CoinTip";
 import { newBucket, takeRubs, type RubBucket } from "@/lib/input";
+import { realAds, requestReward } from "@/lib/ads";
 import { canStamp, clockInfo } from "@/lib/clock";
 import { dateKey } from "@/lib/date";
 import { ITEMS } from "@/lib/items";
@@ -80,6 +81,9 @@ export default function Game() {
   const [boostTick, setBoostTick] = useState(0);
   const boostRef = useRef(0);
   const offerFrom = useRef<number | null>(null); // 제안 카드가 뜬 순간의 문지름 수
+  const adBusy = useRef(false); // 광고 화면이 떠 있는 동안 (이때는 새 제안을 준비하지 않는다)
+  const showAdRef = useRef<(() => void) | null>(null); // 진짜 광고: 준비된 광고를 띄우는 함수
+  const adEvents = useRef({ viewed: () => {}, dismissed: () => {}, closed: () => {} }); // 광고 콜백 (매 렌더 최신으로)
 
   const stageRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
@@ -316,13 +320,29 @@ export default function Game() {
   // ---------- 광고 치트키 ----------
   // 가끔 옆에서 제안 카드가 나온다 (하루 최대 2번, 닫으면 그날은 끝)
   useEffect(() => {
-    const show = () => {
+    const canShow = () => {
       const s = saveRef.current;
-      if (!s || !canOfferCheat(s.today) || Date.now() < boostRef.current || offerFrom.current !== null) return false;
-      offerFrom.current = s.today!.rub;
+      return !!s && canOfferCheat(s.today) && !adBusy.current && Date.now() >= boostRef.current && offerFrom.current === null;
+    };
+    const open = () => {
+      offerFrom.current = saveRef.current!.today!.rub;
       setOffer(true);
       commit((cur) => markOffer(cur, false));
-      return true;
+    };
+    const show = () => {
+      if (!canShow()) return;
+      if (!realAds) return open();
+      // 진짜 광고: 보여줄 광고가 있을 때만(onReady) 카드를 띄운다. 광고가 없으면 그날 제안 횟수도 쓰지 않는다.
+      requestReward({
+        onReady: (showAd) => {
+          if (!canShow()) return;
+          showAdRef.current = showAd;
+          open();
+        },
+        onViewed: () => adEvents.current.viewed(),
+        onDismissed: () => adEvents.current.dismissed(),
+        onClosed: () => adEvents.current.closed(),
+      });
     };
     // 개발 중 확인용: 주소 끝에 ?offer 를 붙이면 바로 띄운다
     if (process.env.NODE_ENV !== "production" && window.location.search.includes("offer")) window.setTimeout(show, 1500);
@@ -338,6 +358,7 @@ export default function Game() {
   useEffect(() => {
     if (!offer) {
       offerFrom.current = null;
+      if (!adOpen) showAdRef.current = null;
       return;
     }
     if (adOpen) return;
@@ -365,11 +386,22 @@ export default function Game() {
     const until = Date.now() + CHEAT.boostMs;
     boostRef.current = until;
     setBoostUntil(until);
+    adBusy.current = false;
     setAdOpen(false);
     commit((s) => applyCheat(s));
     say(`치트키 발동! ${CHEAT.boostMs / 1000}초 동안 ${CHEAT.multiplier}배로 깎여요. 빨리요!`, CHEAT.boostMs, true);
     toast(`치트키 · ${CHEAT.boostMs / 1000}초간 ${CHEAT.multiplier}배`, "gold");
   };
+  const cancelAd = () => {
+    adBusy.current = false;
+    setAdOpen(false);
+    toast("광고를 끝까지 봐야 치트키를 받아요");
+  };
+  const closeAd = () => {
+    adBusy.current = false;
+    setAdOpen(false);
+  };
+  adEvents.current = { viewed: startBoost, dismissed: cancelAd, closed: closeAd };
 
   // ---------- 화면 ----------
   if (!save) return <main className="app is-loading" />;
@@ -556,6 +588,16 @@ export default function Game() {
           onWatch={() => {
             setOffer(false);
             setAdOpen(true);
+            adBusy.current = true;
+            if (realAds) {
+              const showAd = showAdRef.current;
+              showAdRef.current = null;
+              if (showAd) showAd();
+              else {
+                adBusy.current = false;
+                setAdOpen(false);
+              }
+            }
           }}
           onClose={() => {
             setOffer(false);
@@ -563,15 +605,7 @@ export default function Game() {
           }}
         />
       )}
-      {adOpen && (
-        <AdModal
-          onReward={startBoost}
-          onClose={() => {
-            setAdOpen(false);
-            toast("광고를 끝까지 봐야 치트키를 받아요");
-          }}
-        />
-      )}
+      {adOpen && !realAds && <AdModal onReward={startBoost} onClose={cancelAd} />}
 
       {/* 토스트 */}
       <div className="toasts" aria-live="polite">

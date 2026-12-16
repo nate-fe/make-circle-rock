@@ -6,17 +6,27 @@ export const MAX_RUB_PER_MOVE = 4;
 /** 아무리 빨리 문질러도 1초에 이만큼만 센다 (Lv.9 = 2,700번 → 최소 3분 45초) */
 export const MAX_RUB_PER_SEC = 12;
 
-/** 광고 치트키: 광고 15초 보면 10초간 문지름 2배 */
+/** 광고 치트키: 보상형 광고를 끝까지 보면 10초간 문지름 2배 */
 export const CHEAT = {
-  adSeconds: 15,
+  fakeAdSeconds: 15, // AD.client가 비어 있을 때 나오는 가짜 광고 화면 길이 (진짜 광고 길이는 구글이 정한다)
   boostMs: 10_000,
   multiplier: 2,
-  offersPerDay: 5, // 제안 카드가 하루에 뜨는 최대 횟수
+  offersPerDay: 99, // 제안 카드가 하루에 뜨는 최대 횟수 (임시: 광고 많이 띄우기. 원래 5)
   minLevel: 1, // 이 레벨을 넘긴 뒤부터 제안
-  checkEveryMs: 25_000, // 이 간격마다
-  chance: 0.6, // 이 확률로 등장
+  checkEveryMs: 5_000, // 이 간격마다 (임시: 원래 25_000)
+  chance: 1, // 이 확률로 등장 (임시: 원래 0.6)
   offerRubs: 100, // 안 누르면 나타난 뒤 이만큼 문지르는 동안 떠 있다가 사라짐
 } as const;
+/**
+ * Google AdSense 보상형 광고 (H5 Games Ads).
+ * - client: AdSense 게시자 ID ("ca-pub-"로 시작). 비어 있으면 광고 스크립트를 넣지 않고 가짜 광고 화면을 쓴다.
+ * - test: 켜면 구글 테스트 광고만 나온다 (수익 없음). 개발 서버(npm run dev)에서는 항상 켜진다.
+ */
+export const AD = {
+  client: "ca-pub-5571446465362803",
+  test: process.env.NODE_ENV !== "production",
+} as const;
+
 export const MAX_LEVEL_CAP = 16;
 export const NAME_MAX = 6;
 export const DEFAULT_NAME = "돌쇠";

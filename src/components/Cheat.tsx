@@ -18,31 +18,31 @@ export function CheatOffer({ onWatch, onClose }: { onWatch: () => void; onClose:
         문지름 <b>{CHEAT.multiplier}배</b>
       </p>
       <button className="cheat-offer__go" onClick={onWatch}>
-        광고 {CHEAT.adSeconds}초 보기
+        광고 보고 받기
       </button>
     </aside>
   );
 }
 
 /**
- * 광고 자리. 지금은 가짜 화면이고, 실제 보상형 광고(AdSense H5 / Ad Manager)를 붙일 때
- * 이 컴포넌트 안만 바꾸면 된다. 끝까지 보면 onReward.
+ * 가짜 광고 화면. AdSense 게시자 ID(config.ts의 AD.client)가 없을 때만 쓴다.
+ * ID가 있으면 구글이 진짜 광고를 전체 화면으로 띄운다 (src/lib/ads.ts). 끝까지 보면 onReward.
  */
 export function AdModal({ onReward, onClose }: { onReward: () => void; onClose: () => void }) {
-  const [left, setLeft] = useState<number>(CHEAT.adSeconds);
+  const [left, setLeft] = useState<number>(CHEAT.fakeAdSeconds);
   const done = left <= 0;
 
   useEffect(() => {
     const started = Date.now();
     const id = window.setInterval(() => {
-      const remain = CHEAT.adSeconds - Math.floor((Date.now() - started) / 1000);
+      const remain = CHEAT.fakeAdSeconds - Math.floor((Date.now() - started) / 1000);
       setLeft(Math.max(0, remain));
       if (remain <= 0) window.clearInterval(id);
     }, 250);
     return () => window.clearInterval(id);
   }, []);
 
-  const progress = 1 - left / CHEAT.adSeconds;
+  const progress = 1 - left / CHEAT.fakeAdSeconds;
 
   return (
     <div className="ad-backdrop">

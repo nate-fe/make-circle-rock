@@ -68,4 +68,11 @@ npm run build
 
 ## 광고
 
-`Cheat.tsx`의 `AdModal`은 지금 "광고가 들어갈 자리" 가짜 화면이다. 실제 보상형 광고(AdSense H5, Ad Manager 등)를 붙일 때는 이 컴포넌트 안만 바꾸고, 끝까지 봤을 때 `onReward`를 부르면 된다.
+광고 치트키는 Google AdSense 보상형 광고(H5 Games Ads, Ad Placement API)를 쓴다.
+
+- `src/lib/config.ts`의 `AD.client`에 AdSense 게시자 ID(`ca-pub-...`)를 넣으면 켜진다. 비어 있으면 광고 스크립트를 넣지 않고 `Cheat.tsx`의 가짜 광고 화면(`AdModal`, 15초)을 쓴다.
+- 스크립트는 `src/app/layout.tsx`의 `<head>`, 초기화와 요청은 `src/lib/ads.ts`(`requestReward`). `<head>`에 인라인 스크립트를 넣지 않는다 (AdSense가 끼워 넣는 스크립트 때문에 하이드레이션이 어긋남).
+- 흐름: 제안 시점에 광고를 요청 → 보여줄 광고가 있을 때만(`beforeReward`) 쪽지가 뜬다 → "광고 보고 받기"를 누르면 구글이 전체 화면으로 광고를 띄움 → 끝까지 보면(`adViewed`) 10초간 2배, 중간에 닫으면(`adDismissed`) 보상 없음.
+- 광고가 없으면 쪽지가 안 뜨고 그날 제안 횟수도 쓰지 않는다. 광고 길이는 구글이 정한다.
+- `AD.test`가 켜져 있으면 테스트 광고만 나온다 (`data-adbreak-test="on"`). 개발 서버에서는 항상 켜진다.
+- `public/ads.txt`에 AdSense 줄이 들어 있다. AdSense는 이 파일을 도메인 맨 위(`도메인/ads.txt`)에서 찾으므로, 지금 주소(`nate-fe.github.io/make-circle-rock/`)에서는 개인 도메인을 연결해야 제대로 인식된다.
