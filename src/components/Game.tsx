@@ -319,7 +319,7 @@ export default function Game() {
   };
 
   // ---------- 광고 치트키 ----------
-  // 가끔 옆에서 제안 카드가 나온다 (하루 최대 2번, 닫으면 그날은 끝)
+  // 가끔 옆에서 제안 카드가 나온다 (하루 최대 CHEAT.offersPerDay번, 닫으면 그날은 끝)
   useEffect(() => {
     const canShow = () => {
       const s = saveRef.current;
