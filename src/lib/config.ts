@@ -11,10 +11,10 @@ export const CHEAT = {
   fakeAdSeconds: 15, // AD.client가 비어 있을 때 나오는 가짜 광고 화면 길이 (진짜 광고 길이는 구글이 정한다)
   boostMs: 10_000,
   multiplier: 2,
-  offersPerDay: 99, // 제안 카드가 하루에 뜨는 최대 횟수 (임시: 광고 많이 띄우기. 원래 5)
+  offersPerDay: 5, // 제안 카드가 하루에 뜨는 최대 횟수
   minLevel: 1, // 이 레벨을 넘긴 뒤부터 제안
-  checkEveryMs: 5_000, // 이 간격마다 (임시: 원래 25_000)
-  chance: 1, // 이 확률로 등장 (임시: 원래 0.6)
+  checkEveryMs: 25_000, // 이 간격마다
+  chance: 0.6, // 이 확률로 등장
   offerRubs: 100, // 안 누르면 나타난 뒤 이만큼 문지르는 동안 떠 있다가 사라짐
 } as const;
 /**
