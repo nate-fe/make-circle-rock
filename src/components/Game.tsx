@@ -17,6 +17,7 @@ import WorkTimeline from "./WorkTimeline";
 import CoinTip from "./CoinTip";
 import { newBucket, takeRubs, type RubBucket } from "@/lib/input";
 import { realAds, requestReward } from "@/lib/ads";
+import { track } from "@/lib/analytics";
 import { canStamp, clockInfo } from "@/lib/clock";
 import { dateKey } from "@/lib/date";
 import { ITEMS } from "@/lib/items";
@@ -328,6 +329,7 @@ export default function Game() {
       offerFrom.current = saveRef.current!.today!.rub;
       setOffer(true);
       commit((cur) => markOffer(cur, false));
+      track("ad_cheat_offer", { real_ad: realAds });
     };
     const show = () => {
       if (!canShow()) return;
@@ -389,12 +391,14 @@ export default function Game() {
     adBusy.current = false;
     setAdOpen(false);
     commit((s) => applyCheat(s));
+    track("ad_reward_granted", { real_ad: realAds });
     say(`치트키 발동! ${CHEAT.boostMs / 1000}초 동안 ${CHEAT.multiplier}배로 깎여요. 빨리요!`, CHEAT.boostMs, true);
     toast(`치트키 · ${CHEAT.boostMs / 1000}초간 ${CHEAT.multiplier}배`, "gold");
   };
   const cancelAd = () => {
     adBusy.current = false;
     setAdOpen(false);
+    track("ad_reward_dismissed", { real_ad: realAds });
     toast("광고를 끝까지 봐야 치트키를 받아요");
   };
   const closeAd = () => {
@@ -589,6 +593,7 @@ export default function Game() {
             setOffer(false);
             setAdOpen(true);
             adBusy.current = true;
+            track("ad_cheat_click", { real_ad: realAds });
             if (realAds) {
               const showAd = showAdRef.current;
               showAdRef.current = null;
@@ -602,6 +607,7 @@ export default function Game() {
           onClose={() => {
             setOffer(false);
             commit((s) => markOffer(s, true));
+            track("ad_cheat_close", { real_ad: realAds });
           }}
         />
       )}
