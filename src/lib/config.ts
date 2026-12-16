@@ -27,6 +27,16 @@ export const AD = {
   test: process.env.NODE_ENV !== "production",
 } as const;
 
+/**
+ * Google Analytics 4.
+ * - id: 측정 ID ("G-"로 시작). 비어 있으면 GA 스크립트를 넣지 않는다.
+ * - 개발 서버(npm run dev)에서는 집계가 섞이지 않도록 넣지 않는다.
+ */
+export const GA = {
+  id: "G-LEE9TGDHLM",
+  enabled: process.env.NODE_ENV === "production",
+} as const;
+
 export const MAX_LEVEL_CAP = 16;
 export const NAME_MAX = 6;
 export const DEFAULT_NAME = "돌쇠";

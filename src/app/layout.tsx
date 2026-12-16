@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
-import { AD } from "@/lib/config";
+import { AD, GA } from "@/lib/config";
 
 // 폰트는 src/app/fonts에 들어 있다 (Google Fonts 원본에서 앱에 쓰는 글자만 남긴 woff2, OFL).
 // 다시 만들려면 README "폰트" 참고.
@@ -50,7 +51,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         </head>
       )}
-      <body>{children}</body>
+      <body>
+        {children}
+        {GA.enabled && GA.id && (
+          <>
+            {/* Google Analytics 4. <head> 인라인 스크립트는 하이드레이션을 깨므로 next/script로 넣는다 */}
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA.id}`} strategy="afterInteractive" />
+            <Script id="ga-init" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA.id}');`}
+            </Script>
+          </>
+        )}
+      </body>
     </html>
   );
 }
