@@ -19,8 +19,9 @@ npm run build
 ## 배포 (GitHub Pages)
 
 - `next.config.ts`가 정적 내보내기(`output: "export"`)로 되어 있어서, `npm run build` 하면 `out/` 폴더에 정적 파일만 생긴다.
-- 빌드할 때는 모든 경로 앞에 `/make-circle-rock`이 붙는다 (`basePath`). 주소는 `https://nate-fe.github.io/make-circle-rock/`. 로컬 개발(`npm run dev`)에서는 붙지 않는다.
-- 저장소 이름을 바꾸면 `next.config.ts`의 `repo` 값도 같이 바꾼다.
+- 주소는 `https://makecirclerock.com/`. 커스텀 도메인 루트에서 열리므로 `basePath`는 쓰지 않는다.
+- 도메인 연결은 저장소 Settings → Pages → Custom domain에서 한다. Actions로 배포하므로 `CNAME` 파일은 필요 없다.
+- DNS: A 레코드 `185.199.108.153` · `185.199.109.153` · `185.199.110.153` · `185.199.111.153`, `www`는 CNAME으로 `<계정>.github.io`.
 
 ## 구조
 

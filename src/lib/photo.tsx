@@ -50,7 +50,7 @@ async function fetchWithTimeout(url: string, ms: number): Promise<Response> {
 
 /**
  * 페이지에 이미 걸려 있는 제목 폰트 파일 주소를 찾는다.
- * next/font/local이 만든 @font-face에서 꺼내므로 basePath(/make-circle-rock)나 파일 해시가 바뀌어도 맞는다.
+ * next/font/local이 만든 @font-face에서 꺼내므로 배포 경로나 파일 해시가 바뀌어도 맞는다.
  */
 function displayFontUrl(): string | null {
   const family = fontVar("--font-display", "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
