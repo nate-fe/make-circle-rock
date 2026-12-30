@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import Link from "next/link";
 import RockSvg, { type Face } from "./RockSvg";
 import CheckinSheet from "./CheckinSheet";
 import ShopSheet from "./ShopSheet";
@@ -598,7 +599,9 @@ export default function Game() {
           <span>사진</span>
         </button>
       </nav>
-      <footer className="credit">퇴근돌 키우기 · {CREDIT}</footer>
+      <footer className="credit">
+        퇴근돌 키우기 · {CREDIT} · <Link href="/privacy/">개인정보처리방침</Link>
+      </footer>
 
       {offer && !adOpen && (
         <CheatOffer

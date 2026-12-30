@@ -41,6 +41,8 @@ npm run build
 | `src/lib/lines.ts` | 상황별 대사 |
 | `src/lib/photo.tsx` | 1080×1350 사진 (오늘의 돌, 이번 달 진열장) |
 | `src/lib/logic.test.ts` | 로직 테스트 |
+| `src/app/privacy/page.tsx` | 개인정보처리방침. 저장 항목, GA 이벤트, 광고 설정이 바뀌면 내용과 시행일도 고친다 |
+| `src/app/opengraph-image.png` · `icon.svg` · `favicon.ico` · `apple-icon.png` | 링크 미리보기 그림(1200×630)과 아이콘. Next.js가 태그를 자동으로 넣는다 |
 | `src/components/Game.tsx` | 메인 화면, 문지르기 입력, 토스트, 시트 열고 닫기 |
 | `src/components/WorkTimeline.tsx` | "출근 후 / 퇴근까지" 통합 시계와 진행 바 |
 | `src/components/CoinTip.tsx` | 코인 칩을 누르면 뜨는 "퇴근포인트 모으는 법" 쪽지 |

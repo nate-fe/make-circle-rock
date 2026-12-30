@@ -43,6 +43,9 @@ export const DEFAULT_NAME = "돌쇠";
 export const STORAGE_KEY = "toegeun-dol-v3";
 /** 만든 사람. 메인 화면 아래, 사진 맨 아래 줄에 들어간다 */
 export const CREDIT = "@_zeened";
+export const CREDIT_URL = "https://www.instagram.com/_zeened/";
+/** 링크 미리보기(OG)와 대표 주소에 쓰는 사이트 주소 */
+export const SITE_URL = "https://makecirclerock.com";
 
 export const REWARD = {
   start: 20,
