@@ -48,6 +48,7 @@ import {
   writeSave,
   type GameEvent,
 } from "@/lib/state";
+import { createSaver } from "@/lib/saver";
 import type { SaveData } from "@/lib/types";
 
 type SheetKind = "edit" | "shop" | "shelf" | "settings" | "rename" | null;
@@ -56,10 +57,12 @@ type Photo = { blob: Blob | null; loading: boolean; filename: string };
 
 const TAP_MOVE = 8;
 const TAP_MS = 300;
+const SAVE_DELAY_MS = 250;
 
 export default function Game() {
   const [save, setSave] = useState<SaveData | null>(null);
   const saveRef = useRef<SaveData | null>(null);
+  const [saver] = useState(() => createSaver(() => saveRef.current && writeSave(saveRef.current), SAVE_DELAY_MS));
   const [now, setNow] = useState(() => new Date());
   const [storageOk, setStorageOk] = useState(true);
   const [sheet, setSheet] = useState<SheetKind>(null);
@@ -102,10 +105,20 @@ export default function Game() {
   }, []);
 
   useEffect(() => {
-    if (!save) return;
-    const id = window.setTimeout(() => writeSave(save), 250);
-    return () => window.clearTimeout(id);
-  }, [save]);
+    if (save) saver.schedule();
+  }, [save, saver]);
+
+  // 창을 닫거나 다른 앱으로 넘어가면 밀린 저장을 바로 한다 (모바일은 pagehide 없이 꺼지기도 해서 둘 다 듣는다)
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && saver.flush();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", saver.flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", saver.flush);
+      saver.flush();
+    };
+  }, [saver]);
 
   // ---------- 1초 루프: 시계 + 날짜 변경 ----------
   useEffect(() => {

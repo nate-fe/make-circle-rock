@@ -148,15 +148,28 @@ export function rollover(save: SaveData, now: Date): SaveData {
   return { ...save, shelf, today: null };
 }
 
-function nextStreak(save: SaveData, key: string): number {
-  const work = save.shelf.filter((r) => !r.off && r.date < key);
-  if (!work.length) return 1;
-  const last = work[work.length - 1].date;
-  const recorded = new Set(save.shelf.map((r) => r.date));
-  for (let d = addDays(last, 1); d < key; d = addDays(d, 1)) {
-    if (!isWeekend(d) && !recorded.has(d)) return 1;
+/**
+ * until 날짜까지 이어진 연속 출근 일수. 빠진 평일이 있으면 거기서 끊긴다 (주말·휴무는 빠져도 유지).
+ * 저장된 streak에 더하지 않고 기록에서 매번 다시 세므로, 같은 날 여러 번 불러도 값이 같다.
+ */
+function streakUntil(rocks: Rock[], until: string): number {
+  const past = rocks.filter((r) => r.date <= until);
+  const recorded = new Set(past.map((r) => r.date));
+  const work = past
+    .filter((r) => !r.off)
+    .map((r) => r.date)
+    .sort();
+  let streak = 0;
+  let prev: string | null = null;
+  for (const date of work) {
+    let broken = false;
+    for (let d = prev ? addDays(prev, 1) : date; d < date; d = addDays(d, 1)) {
+      if (!isWeekend(d) && !recorded.has(d)) broken = true;
+    }
+    streak = broken ? 1 : streak + 1;
+    prev = date;
   }
-  return save.streak + 1;
+  return streak;
 }
 
 export function checkIn(save: SaveData, now: Date, inT: string, outT: string): SaveData {
@@ -164,7 +177,6 @@ export function checkIn(save: SaveData, now: Date, inT: string, outT: string): S
   const lv = maxLevel(inT, outT);
   if (lv <= 0) return save;
   const no = save.shelf.filter((r) => !r.off).length + 1;
-  const streak = nextStreak(save, key);
   const today: Rock = {
     date: key,
     no,
@@ -179,6 +191,7 @@ export function checkIn(save: SaveData, now: Date, inT: string, outT: string): S
     color: save.color,
     paidLv: 0,
   };
+  const streak = streakUntil([...save.shelf.filter((r) => r.date !== key), today], key);
   return { ...save, today, defIn: inT, defOut: outT, streak, best: Math.max(save.best, streak) };
 }
 
@@ -198,7 +211,8 @@ export function takeDayOff(save: SaveData, now: Date): SaveData {
     color: save.color,
     off: true,
   };
-  return { ...save, today };
+  // 출근했다가 휴무로 바꾼 경우 오늘 몫의 연속 출근을 뺀다
+  return { ...save, today, streak: streakUntil(save.shelf, key) };
 }
 
 /** 체크인 후 시간 수정. 문지른 횟수는 유지. */

@@ -7,7 +7,7 @@ import { CHEAT, RUB_PER_LEVEL } from "./config";
 import { newBucket, takeRubs } from "./input";
 import { dateKey } from "./date";
 import { rockColors, rockShape } from "./shape";
-import { setColor, applyCheat, canOfferCheat, markOffer, bestRecord, checkIn, defaultSave, rollover, rub, stamp, editTimes, buy, wearItem, type GameEvent } from "./state";
+import { takeDayOff, setColor, applyCheat, canOfferCheat, markOffer, bestRecord, checkIn, defaultSave, rollover, rub, stamp, editTimes, buy, wearItem, type GameEvent } from "./state";
 import { clockInfo, canStamp } from "./clock";
 
 describe("maxLevel", () => {
@@ -229,5 +229,35 @@ describe("돌 색깔", () => {
     const lum = (h: string) => [1, 3, 5].reduce((a, i) => a + parseInt(h.slice(i, i + 2), 16), 0);
     expect(lum(rough)).toBeLessThan(lum("#3366ff"));
     expect(rockColors(1, "#33f").light).toBe(rockColors(1, "gray").light); // 잘못된 값은 회색
+  });
+});
+
+describe("연속 출근", () => {
+  const day = (d: number) => new Date(2026, 10, d, 9); // 2026-11-02는 월요일
+  const work = (s: SaveData, d: number) => checkIn(rollover(s, day(d)), day(d), "09:00", "18:00");
+  const off = (s: SaveData, d: number) => takeDayOff({ ...rollover(s, day(d)), today: null }, day(d));
+
+  it("같은 날 휴무와 출근을 오가도 하루만 센다", () => {
+    let s = work(work(defaultSave(), 2), 3);
+    expect(s.streak).toBe(2);
+    for (let i = 0; i < 3; i++) {
+      s = off(s, 3);
+      expect(s.streak).toBe(1); // 휴무로 바꾸면 오늘 몫은 빠진다
+      s = editTimes(s, day(3), "09:00", "18:00", []);
+      expect(s.streak).toBe(2);
+    }
+    expect(s.best).toBe(2);
+  });
+
+  it("휴무와 주말은 건너뛰고, 빠진 평일이 있으면 1부터", () => {
+    let s = off(work(defaultSave(), 5), 6); // 목 출근, 금 휴무
+    s = work(s, 9); // 월
+    expect(s.streak).toBe(2);
+    expect(work(s, 11).streak).toBe(1); // 화요일이 빠짐
+  });
+
+  it("이미 부풀려져 저장된 일수도 다음 출근 때 바로잡힌다", () => {
+    const s = { ...work(work(defaultSave(), 2), 3), streak: 50 };
+    expect(work(s, 4).streak).toBe(3);
   });
 });

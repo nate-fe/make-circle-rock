@@ -51,7 +51,7 @@ npm run build
 
 ## 저장
 
-- `localStorage['toegeun-dol-v3']`에 JSON 하나로 저장. 바뀐 뒤 250ms 디바운스.
+- `localStorage['toegeun-dol-v3']`에 JSON 하나로 저장. 바뀐 뒤 250ms 안에 모아서 저장하고, 창을 닫거나 가리면 바로 저장 (`src/lib/saver.ts`).
 - 서버 없음. 기기·브라우저 사이에 공유되지 않고, 브라우저 데이터를 지우면 사라진다.
 - 돌 모양은 저장하지 않는다. 날짜 시드와 문지름 수로 매번 다시 그린다.
 
