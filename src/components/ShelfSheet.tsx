@@ -8,6 +8,7 @@ import { monthGrid } from "@/lib/shelf";
 import { dotDate, longDate, parseDateKey, isWeekend } from "@/lib/date";
 import { formatDuration, roundness, workMinutes } from "@/lib/checkin";
 import { stageName } from "@/lib/config";
+import { kindById } from "@/lib/kinds";
 import { recordMs, recordPhrase } from "@/lib/record";
 import type { Rock } from "@/lib/types";
 
@@ -105,7 +106,7 @@ export default function ShelfSheet({ open, rocks, todayKey, totalDone, streak, o
                 <button key={key} className={`cell is-rock ${isToday ? "is-today" : ""}`} onClick={() => setPicked(rock)}>
                   <i className="cell__day">{day}</i>
                   {rock.stamp && <span className="cell__stamp" aria-label="퇴근 도장" />}
-                  <RockSvg seed={rock.date} t={t} wear={rock.wear} color={rock.color} thumb className="cell__rock" />
+                  <RockSvg seed={rock.date} t={t} wear={rock.wear} color={rock.color} kind={rock.kind} thumb className="cell__rock" />
                 </button>
               );
             })}
@@ -127,7 +128,7 @@ function RockDetail({ rock, onClose }: { rock: Rock; onClose: () => void }) {
         <div className="detail__tag">
           {rock.name} {rock.no}호
         </div>
-        <RockSvg seed={rock.date} t={t} name={rock.name} wear={rock.wear} color={rock.color} face={t >= 1 ? "done" : "idle"} className="detail__rock" />
+        <RockSvg seed={rock.date} t={t} name={rock.name} wear={rock.wear} color={rock.color} kind={rock.kind} face={t >= 1 ? "done" : "idle"} className="detail__rock" />
         {rock.stamp && <div className="detail__seal">퇴근</div>}
         <dl className="ledger">
           <div>
@@ -149,7 +150,7 @@ function RockDetail({ rock, onClose }: { rock: Rock; onClose: () => void }) {
           <div>
             <dt>둥글기</dt>
             <dd>
-              {Math.round(t * 100)}% <small>{stageName(t)}</small>
+              {Math.round(t * 100)}% <small>{stageName(t, kindById(rock.kind)?.name)}</small>
             </dd>
           </div>
           {rock.done && recordMs(rock) !== null ? (

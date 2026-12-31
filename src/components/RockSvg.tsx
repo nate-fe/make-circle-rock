@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { CX, CY, VB_H, VB_W, rockColors, rockShape } from "@/lib/shape";
+import { CX, CY, VB_H, VB_W, rockColors, rockShape, type RockShape } from "@/lib/shape";
 import { ITEMS, itemById, type Geo } from "@/lib/items";
 
 export type Face = "idle" | "rub" | "level" | "done" | "over" | "off";
@@ -11,6 +11,8 @@ type Props = {
   wear?: string[];
   /** 돌 색깔 id (lib/colors) */
   color?: string;
+  /** 특별한 돌 id (lib/kinds). 있으면 color 대신 그 돌 모습으로 */
+  kind?: string;
   face?: Face;
   /** 진열장 축소판: 얼굴·이름 생략, 머리 아이템만 */
   thumb?: boolean;
@@ -41,6 +43,7 @@ export default function RockSvg({
   name = "",
   wear = [],
   color,
+  kind,
   face = "idle",
   thumb = false,
   ghost = false,
@@ -51,8 +54,10 @@ export default function RockSvg({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const shape = rockShape(seed, t);
   const { e, tilt, box, texture } = shape;
-  const col = rockColors(t, color);
+  const col = rockColors(t, color, kind);
   const rough = 1 - e;
+  // 두부·비누·지우개에는 돌의 금과 얼룩이 없다
+  const stony = !kind || kind === "meteor";
   const geo: Geo = { cx: CX, cy: CY, box, name };
 
   const worn = wear
@@ -115,6 +120,7 @@ export default function RockSvg({
       <path d={shape.path} fill={`url(#g${uid})`} />
       <g clipPath={`url(#c${uid})`}>
         {!thumb &&
+          stony &&
           texture.stains.map((s, i) => (
             <ellipse
               key={`s${i}`}
@@ -127,10 +133,11 @@ export default function RockSvg({
               opacity={0.22 * rough}
             />
           ))}
-        {texture.dots.map((d, i) => (
+        {stony && texture.dots.map((d, i) => (
           <circle key={`d${i}`} cx={d.x} cy={d.y} r={thumb ? d.r * 1.8 : d.r} fill="#3d3731" opacity={0.55 * Math.max(0, rough * 1.3 - 0.3)} />
         ))}
         {!thumb &&
+          stony &&
           texture.cracks.map((c, i) => (
             <polyline
               key={`k${i}`}
@@ -143,6 +150,7 @@ export default function RockSvg({
               opacity={0.7 * rough}
             />
           ))}
+        {kind && <KindTexture kind={kind} shape={shape} thumb={thumb} />}
         {/* 오른쪽 아래 그늘: 외곽선을 왼쪽 위로 밀어서 안쪽 초승달 모양만 남긴다 */}
         <path d={shape.path} fill="none" stroke="#3d3731" strokeWidth={24} opacity={0.13} transform="translate(-9 -11)" />
         {/* 광택 */}
@@ -222,6 +230,109 @@ export default function RockSvg({
       ))}
     </svg>
   );
+}
+
+/** 특별한 돌의 겉모습. 돌 외곽선 안쪽에만 그려진다. 다 동그래져도 남아서 진열장에서 알아볼 수 있다. */
+function KindTexture({ kind, shape, thumb }: { kind: string; shape: RockShape; thumb: boolean }) {
+  const { texture, e, tilt, box } = shape;
+  const rough = 1 - e;
+  const turn = `rotate(${tilt} ${CX} ${CY})`;
+  if (kind === "tofu") {
+    return (
+      <g>
+        {/* 면포 자국 */}
+        <g transform={turn} stroke="#b9a678" strokeWidth={thumb ? 3 : 1.6} opacity={0.18 + 0.3 * rough}>
+          {[-60, 60].map((d) => (
+            <g key={d}>
+              <path d={`M${CX + d} ${CY - 110} V${CY + 110}`} />
+              <path d={`M${CX - 110} ${CY + d} H${CX + 110}`} />
+            </g>
+          ))}
+        </g>
+        {texture.dots.map((d, i) => (
+          <ellipse key={i} cx={d.x} cy={d.y} rx={d.r * (thumb ? 2.4 : 1.7)} ry={d.r * (thumb ? 1.8 : 1.2)} fill="#b7a271" opacity={0.6} />
+        ))}
+      </g>
+    );
+  }
+  if (kind === "soap") {
+    const bubbles = [
+      [-66, 52, 13],
+      [-48, 68, 8],
+      [68, -46, 11],
+      [54, -64, 7],
+      [72, 40, 7],
+    ];
+    return (
+      <g>
+        {/* 비누 가장자리의 눌린 테 */}
+        <path
+          d={shape.path}
+          transform={`translate(${CX} ${CY}) scale(0.86) translate(${-CX} ${-CY})`}
+          fill="none"
+          stroke="#fff"
+          strokeWidth={thumb ? 6 : 4}
+          opacity={0.55}
+        />
+        {bubbles.map(([x, y, r]) => (
+          <g key={`${x}`}>
+            <circle cx={CX + x} cy={CY + y} r={r} fill="#fff" fillOpacity={0.55} stroke="#6fa595" strokeWidth={thumb ? 2.4 : 1.3} />
+            <circle cx={CX + x - r * 0.35} cy={CY + y - r * 0.35} r={r * 0.24} fill="#fff" />
+          </g>
+        ))}
+      </g>
+    );
+  }
+  if (kind === "eraser") {
+    return (
+      <g>
+        {/* 연필 자국: 문지를수록 지워진다 */}
+        {texture.stains.map((s, i) => (
+          <ellipse key={i} cx={s.x} cy={s.y} rx={s.rx} ry={s.ry} transform={`rotate(${s.rot} ${s.x} ${s.y})`} fill="#5b5558" opacity={0.4 * rough} />
+        ))}
+        {/* 종이 껍데기 */}
+        <g transform={turn}>
+          <rect x={CX - 130} y={CY + 30} width={260} height={box.maxY - CY + 20} fill="#a9c8dc" />
+          <rect x={CX - 130} y={CY + 30} width={260} height={7} fill="#3f6f95" />
+          <rect x={CX - 130} y={CY + 73} width={260} height={6} fill="#fffdf8" />
+          <rect x={CX - 130} y={CY + 79} width={260} height={50} fill="#3f6f95" />
+        </g>
+      </g>
+    );
+  }
+  if (kind === "meteor") {
+    const craters = [
+      [-62, -46, 17],
+      [58, -58, 12],
+      [70, 34, 14],
+      [-68, 44, 11],
+      [2, -76, 9],
+    ];
+    return (
+      <g>
+        {craters.map(([x, y, r]) => (
+          <g key={`${x}`}>
+            <ellipse cx={CX + x + 1.5} cy={CY + y + 2} rx={r} ry={r * 0.82} fill="#d8cbe4" opacity={0.45} />
+            <ellipse cx={CX + x} cy={CY + y} rx={r} ry={r * 0.82} fill="#352c3e" opacity={0.6} />
+          </g>
+        ))}
+        {/* 대기권에서 달궈진 금 */}
+        {texture.cracks.map((c, i) => (
+          <polyline
+            key={i}
+            points={c.map((p) => `${p.x},${p.y}`).join(" ")}
+            fill="none"
+            stroke="#ff9a45"
+            strokeWidth={thumb ? 5 : 3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.3 + 0.6 * rough}
+          />
+        ))}
+      </g>
+    );
+  }
+  return null;
 }
 
 function Eyes({ face, ey, ex }: { face: Face; ey: number; ex: number }) {

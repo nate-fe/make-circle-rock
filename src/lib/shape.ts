@@ -1,5 +1,6 @@
 import { seeded } from "./rng";
 import { colorById } from "./colors";
+import { kindById } from "./kinds";
 
 // 돌 좌표계 (SVG viewBox 기준)
 export const VB_W = 300;
@@ -199,10 +200,11 @@ function mix(a: string, b: string, t: number): string {
   return "#" + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("");
 }
 
-/** colorId: 기본 색 id 또는 직접 고른 "#rrggbb" */
-export function rockColors(t: number, colorId?: string) {
-  const c = colorById(colorId);
+/** colorId: 기본 색 id 또는 직접 고른 "#rrggbb". 특별한 돌(kindId)이면 그 돌의 색을 쓴다 */
+export function rockColors(t: number, colorId?: string, kindId?: string) {
+  const kind = kindById(kindId);
+  const c = kind?.palette ?? colorById(colorId);
   const light = mix(c.rough[0], c.round[0], t);
   const dark = mix(c.rough[1], c.round[1], t);
-  return { light, dark, engrave: mix(mix(light, dark, 0.5), "#000000", 0.32), mid: mix(light, dark, 0.5) };
+  return { light, dark, engrave: kind?.engrave ?? mix(mix(light, dark, 0.5), "#000000", 0.32), mid: mix(light, dark, 0.5) };
 }

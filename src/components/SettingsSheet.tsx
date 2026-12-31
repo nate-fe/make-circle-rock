@@ -5,6 +5,7 @@ import Sheet from "./Sheet";
 import { NAME_MAX } from "@/lib/config";
 import { maxLevel } from "@/lib/checkin";
 import { DEFAULT_COLOR, colorById } from "@/lib/colors";
+import { kindById } from "@/lib/kinds";
 import ColorPicker from "./ColorPicker";
 import type { SaveData } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export default function SettingsSheet({ open, save, storageOk, onClose, onSave, 
   const [defIn, setIn] = useState(working ? save.today!.inT : save.defIn);
   const [defOut, setOut] = useState(working ? save.today!.outT : save.defOut);
   const [color, setColor] = useState(save.color ?? DEFAULT_COLOR);
+  const todayKind = kindById(save.today?.kind);
   const [armed, setArmed] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -52,6 +54,7 @@ export default function SettingsSheet({ open, save, storageOk, onClose, onSave, 
       <div className="form-row">
         <span>
           돌 색깔 · <b className="swatch-name">{colorById(color).name}</b>
+          {todayKind && <small className="form-row__note"> · 오늘은 {todayKind.name}, 다음 돌부터 적용</small>}
         </span>
         <ColorPicker value={color} onChange={setColor} />
       </div>

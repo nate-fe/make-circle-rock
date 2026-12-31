@@ -40,7 +40,7 @@ export default function CoinTip({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      <p className="coin-tip__foot">모은 포인트는 꾸미기 상점에서 써요.</p>
+      <p className="coin-tip__foot">모은 포인트는 꾸미기 상점에서 쓰거나, 출근할 때 특별한 돌로 바꿔요.</p>
     </div>
   );
 }

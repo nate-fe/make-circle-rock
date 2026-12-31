@@ -9,6 +9,9 @@ import { dateKey } from "./date";
 import { rockColors, rockShape } from "./shape";
 import { takeDayOff, setColor, applyCheat, canOfferCheat, markOffer, bestRecord, checkIn, defaultSave, rollover, rub, stamp, editTimes, buy, wearItem, type GameEvent } from "./state";
 import { clockInfo, canStamp } from "./clock";
+import { exchangeKind } from "./state";
+import { ROCK_KINDS } from "./kinds";
+import { stageName } from "./config";
 
 describe("maxLevel", () => {
   it("올림으로 계산한다", () => {
@@ -229,6 +232,85 @@ describe("돌 색깔", () => {
     const lum = (h: string) => [1, 3, 5].reduce((a, i) => a + parseInt(h.slice(i, i + 2), 16), 0);
     expect(lum(rough)).toBeLessThan(lum("#3366ff"));
     expect(rockColors(1, "#33f").light).toBe(rockColors(1, "gray").light); // 잘못된 값은 회색
+  });
+});
+
+describe("도장 보상은 하루 한 번", () => {
+  const at = (d: number, h: number) => new Date(2026, 10, d, h);
+
+  it("도장 찍고 휴무로 바꿨다가 다시 출근해도 또 주지 않는다", () => {
+    let s = stamp(checkIn(defaultSave(), at(6, 9), "09:00", "18:00"), at(6, 19), []);
+    const coins = s.coins;
+    expect(coins).toBe(40);
+    for (let i = 0; i < 3; i++) {
+      s = takeDayOff(s, at(6, 19));
+      s = editTimes(s, at(6, 19), "09:00", "18:00", []);
+      const ev: GameEvent[] = [];
+      s = stamp(s, at(6, 19), ev);
+      expect(s.today!.stamp).toBe(true); // 도장은 다시 찍힌다
+      expect(ev).toEqual([{ type: "stamp", paid: false }]);
+      expect(s.coins).toBe(coins);
+    }
+  });
+  it("다음 날에는 다시 받는다", () => {
+    let s = stamp(checkIn(defaultSave(), at(5, 9), "09:00", "18:00"), at(5, 19), []);
+    s = checkIn(rollover(s, at(6, 9)), at(6, 9), "09:00", "18:00");
+    const ev: GameEvent[] = [];
+    s = stamp(s, at(6, 19), ev);
+    expect(ev).toEqual([{ type: "stamp", paid: true }]);
+    expect(s.coins).toBe(60);
+  });
+});
+
+describe("특별한 돌", () => {
+  const now = new Date(2026, 10, 6, 9);
+  const start = (coins: number) => checkIn({ ...defaultSave(), coins }, now, "09:00", "18:00");
+
+  it("포인트를 내고 바꾸고, 하루에 한 번만 바꾼다", () => {
+    const s = exchangeKind(start(100), "meteor");
+    expect(s.today!.kind).toBe("meteor");
+    expect(s.coins).toBe(60);
+    expect(exchangeKind(s, "tofu")).toBe(s);
+    expect(exchangeKind(s, "meteor")).toBe(s);
+  });
+  it("포인트가 모자라거나, 없는 돌이거나, 출근 전·휴무면 그대로", () => {
+    const poor = start(19);
+    expect(exchangeKind(poor, "tofu")).toBe(poor);
+    expect(exchangeKind(start(20), "tofu").coins).toBe(0);
+    const s = start(100);
+    expect(exchangeKind(s, "nope")).toBe(s);
+    const none = { ...defaultSave(), coins: 100 };
+    expect(exchangeKind(none, "tofu")).toBe(none);
+    const off = takeDayOff(none, now);
+    expect(exchangeKind(off, "tofu")).toBe(off);
+  });
+  it("문지름과 완성 조건은 그대로, 시간을 고쳐도 돌은 유지", () => {
+    let s = rub(start(100), 500, [], now);
+    s = exchangeKind(s, "soap");
+    expect(s.today!.rub).toBe(500);
+    s = editTimes(s, now, "09:00", "12:00", []);
+    expect(s.today).toMatchObject({ kind: "soap", maxLv: 3, done: false });
+    s = rub(s, 3 * RUB_PER_LEVEL - 500, [], now);
+    expect(s.today!.done).toBe(true);
+  });
+  it("안 문지르고 쉬면 돌려받고, 문지른 뒤엔 안 돌려받는다", () => {
+    const s = exchangeKind(start(100), "eraser");
+    const off = takeDayOff(s, now);
+    expect(off.coins).toBe(100);
+    expect(off.today!.kind).toBeUndefined();
+    expect(takeDayOff(off, now).coins).toBe(100);
+    expect(takeDayOff(rub(s, 10, [], now), now).coins).toBe(70);
+  });
+  it("진열장에 남고 다음 날은 보통 돌", () => {
+    const next = new Date(2026, 10, 7, 9);
+    const s = checkIn(rollover(exchangeKind(start(100), "tofu"), next), next, "09:00", "18:00");
+    expect(s.shelf[0].kind).toBe("tofu");
+    expect(s.today!.kind).toBeUndefined();
+  });
+  it("색과 단계 이름", () => {
+    for (const k of ROCK_KINDS) expect(rockColors(1, "jade", k.id).light).toBe(k.palette.round[0]);
+    expect(stageName(1, "두부")).toBe("퇴근두부");
+    expect(stageName(1)).toBe("퇴근돌");
   });
 });
 

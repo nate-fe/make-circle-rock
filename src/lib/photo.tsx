@@ -8,6 +8,7 @@ import { roundness } from "./checkin";
 import { dotDate, parseDateKey } from "./date";
 import { CREDIT, stageName } from "./config";
 import { formatRecord, recordMs, recordPhrase } from "./record";
+import { kindById } from "./kinds";
 import { monthGrid } from "./shelf";
 import type { Rock } from "./types";
 
@@ -205,7 +206,7 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 export async function todayPhoto(rock: Rock): Promise<Blob> {
   const { canvas, ctx, display, gowun } = await prepareCanvas();
   const t = roundness(rock.rub, rock.maxLv);
-  const title = `${rock.name} ${rock.no}호 · ${stageName(t)}`;
+  const title = `${rock.name} ${rock.no}호 · ${stageName(t, kindById(rock.kind)?.name)}`;
   const ms = rock.done ? recordMs(rock) : null;
   const record = ms === null ? null : ms <= 0 ? "출근 전" : formatRecord(ms);
   const sub = ms !== null ? `${recordPhrase(ms)} 동그랗게 만들었다!` : `오늘 ${rock.rub.toLocaleString()}번 문질렀다`;
@@ -214,7 +215,7 @@ export async function todayPhoto(rock: Rock): Promise<Blob> {
   // 사진 폰트는 쓰는 글자만 받는다 → 기록 딱지 글자도 빠짐없이 넣어야 대체 폰트로 안 그려진다
   await ensureFonts(display, gowun, title + sub + foot + (record ? tagLabel(lvTag) + record : ""));
 
-  const svg = renderToString(<RockSvg seed={rock.date} t={t} name={rock.name} wear={rock.wear} color={rock.color} face={t >= 1 ? "done" : "idle"} ghost />);
+  const svg = renderToString(<RockSvg seed={rock.date} t={t} name={rock.name} wear={rock.wear} color={rock.color} kind={rock.kind} face={t >= 1 ? "done" : "idle"} ghost />);
   const img = await svgImage(svg, rock.name + "상무 " + rock.name);
   const iw = 860;
   const ih = (iw * 320) / 300;
@@ -299,7 +300,7 @@ export async function shelfPhoto(
         continue;
       }
       const t = roundness(rock.rub, rock.maxLv);
-      const img = await svgImage(renderToString(<RockSvg seed={rock.date} t={t} wear={rock.wear} color={rock.color} thumb />));
+      const img = await svgImage(renderToString(<RockSvg seed={rock.date} t={t} wear={rock.wear} color={rock.color} kind={rock.kind} thumb />));
       const s = rh - 16;
       ctx.drawImage(img, x + (cw - s * (236 / 286)) / 2, y - 2, s * (236 / 286), s);
       if (rock.stamp) {

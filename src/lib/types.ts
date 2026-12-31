@@ -10,6 +10,7 @@ export type Rock = {
   stamp: boolean; // 퇴근 도장
   wear: string[]; // 그날 착용한 꾸밈
   color?: string; // 그날 돌 색깔 (ROCK_COLORS id 또는 직접 고른 "#rrggbb")
+  kind?: string; // 포인트로 바꾼 특별한 돌 (ROCK_KINDS id). 없으면 보통 돌
   off?: boolean; // 휴무
   paidLv?: number; // 레벨업 보상을 준 최고 레벨
   doneBonus?: boolean; // 완성 보너스 지급 여부
@@ -33,6 +34,7 @@ export type SaveData = {
   rank: number; // 도달한 최고 직급 (승진 보상 1회용)
   named: boolean;
   color?: string; // 돌 색깔. 매일 새 돌에 적용
+  stampPaidOn?: string; // 도장 보상을 마지막으로 받은 날 (하루 한 번만 지급)
   today: Rock | null;
   shelf: Rock[];
 };

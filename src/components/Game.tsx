@@ -22,7 +22,8 @@ import { track } from "@/lib/analytics";
 import { canStamp, clockInfo } from "@/lib/clock";
 import { dateKey } from "@/lib/date";
 import { ITEMS } from "@/lib/items";
-import { ambientLine, lineOf } from "@/lib/lines";
+import { kindById, type RockKind } from "@/lib/kinds";
+import { ambientLine, lineOf, pick } from "@/lib/lines";
 import {
   allRocks,
   bestRecord,
@@ -31,6 +32,7 @@ import {
   clearSave,
   defaultSave,
   editTimes,
+  exchangeKind,
   loadSave,
   rankName,
   applyCheat,
@@ -191,14 +193,15 @@ export default function Game() {
     }
   }, []);
 
-  const spawnDust = useCallback((x: number, y: number, n: number) => {
+  const spawnDust = useCallback((x: number, y: number, n: number, kind?: RockKind) => {
     const fx = fxRef.current;
     if (!fx) return;
     const rect = fx.getBoundingClientRect();
     for (let i = 0; i < n + 1; i++) {
       const sparkle = Math.random() < 0.07;
       const el = document.createElement("span");
-      el.className = sparkle ? "fx-spark" : "fx-dust";
+      el.className = sparkle ? "fx-spark" : `fx-dust ${kind ? `fx-dust--${kind.id}` : ""}`;
+      if (kind && !sparkle) el.style.background = kind.dust[i % 3 === 2 || Math.random() < 0.25 ? 1 : 0];
       if (sparkle) el.textContent = "✦";
       el.style.left = `${x - rect.left + (Math.random() * 24 - 12)}px`;
       el.style.top = `${y - rect.top + (Math.random() * 10 - 5)}px`;
@@ -270,7 +273,7 @@ export default function Game() {
         if (e.type === "stamp") {
           setStampAnim((k) => k + 1);
           say(lineOf("stamped"), 8000);
-          toast("퇴근 도장 · +20", "red");
+          toast(e.paid ? "퇴근 도장 · +20" : "퇴근 도장 · 오늘 보상은 이미 받았어요", "red");
         }
       }
     },
@@ -282,19 +285,20 @@ export default function Game() {
     (n: number, x: number, y: number) => {
       const s = saveRef.current;
       if (!s?.today || s.today.off) return;
+      const kind = kindById(s.today.kind);
       const wasDone = roundness(s.today.rub, s.today.maxLv) >= 1;
       // 초당 12번까지만 인정. 너무 빨리 흔들면 나머지는 버린다.
       n = takeRubs(bucket.current, n, performance.now());
       if (n <= 0) return;
       // 치트키 사용 중이면 2배
       if (Date.now() < boostRef.current) n *= CHEAT.multiplier;
-      if (!rubbing && !wasDone && Math.random() < 0.3 && Date.now() > bubbleLock.current) say(lineOf("rubbing"), 2500);
+      if (!rubbing && !wasDone && Math.random() < 0.3 && Date.now() > bubbleLock.current) say(kind && Math.random() < 0.6 ? pick(kind.rub) : lineOf("rubbing"), 2500);
       if (wasDone && Date.now() > bubbleLock.current) say(lineOf("doneRub"), 3000);
       setRubbing(true);
       window.clearTimeout(rubTimer.current);
       rubTimer.current = window.setTimeout(() => setRubbing(false), 900);
       animateStage("squash");
-      if (!wasDone) spawnDust(x, y, n);
+      if (!wasDone) spawnDust(x, y, n, kind);
       commit((cur, ev) => rub(cur, n, ev, new Date()));
     },
     [animateStage, commit, rubbing, say, spawnDust],
@@ -528,6 +532,7 @@ export default function Game() {
                   name={today?.name ?? save.name}
                   wear={today?.wear ?? save.wear}
                   color={today?.color ?? save.color}
+                  kind={today?.kind}
                   face={face}
                   className={`rock ${t >= 1 ? "is-done" : ""} ${boostUntil > Date.now() ? "is-boost" : ""}`}
                 />
@@ -547,7 +552,7 @@ export default function Game() {
                     <span className="rank-stamp rank-stamp--sm" aria-label={`직급 ${RANKS[save.rank].name}`}>
                       {RANKS[save.rank].name}
                     </span>
-                    <b>{stageName(t)}</b>
+                    <b>{stageName(t, kindById(today!.kind)?.name)}</b>
                   </span>
                   <span className="meter__lv">
                     Lv.{lv} <small>/ {today!.maxLv}</small>
@@ -662,21 +667,27 @@ export default function Game() {
           initialIn={today && !today.off ? today.inT : save.defIn}
           initialOut={today && !today.off ? today.outT : save.defOut}
           initialColor={today?.color ?? save.color}
+          coins={save.coins}
+          currentKind={today?.kind}
           editing={!!today}
           canTakeOff={!today || (!today.off && today.rub === 0)}
           onClose={today ? () => setSheet(null) : undefined}
-          onSubmit={(inT, outT, color) => {
+          onSubmit={(inT, outT, color, kindId) => {
             const first = !today || today.off;
             // 고른 색은 오늘 돌에 바로, 내일 돌에도 기본으로
             commit((s, ev) => {
               const c = setColor(s, color);
-              return c.today ? editTimes(c, new Date(), inT, outT, ev) : checkIn(c, new Date(), inT, outT);
+              const next = c.today ? editTimes(c, new Date(), inT, outT, ev) : checkIn(c, new Date(), inT, outT);
+              return kindId ? exchangeKind(next, kindId) : next;
             });
             setSheet(null);
-            if (first) say(lineOf("newRock"), 6000);
+            const kind = kindById(kindId);
+            if (kind && today?.kind !== kind.id && saveRef.current?.today?.kind === kind.id) {
+              say(kind.hello, 6000);
+            } else if (first) say(lineOf("newRock"), 6000);
           }}
           onOff={() => {
-            commit((s) => takeDayOff({ ...s, today: null }, new Date()));
+            commit((s) => takeDayOff(s, new Date()));
             setSheet(null);
             say(lineOf("off"), 6000);
           }}
@@ -763,7 +774,7 @@ function OffShelf({ rocks, onOpen }: { rocks: import("@/lib/types").Rock[]; onOp
       <div className="offshelf__plank">
         {recent.length ? (
           recent.map((r) => (
-            <RockSvg key={r.date} seed={r.date} t={roundness(r.rub, r.maxLv)} wear={r.wear} color={r.color} thumb className="offshelf__rock" />
+            <RockSvg key={r.date} seed={r.date} t={roundness(r.rub, r.maxLv)} wear={r.wear} color={r.color} kind={r.kind} thumb className="offshelf__rock" />
           ))
         ) : (
           <span className="offshelf__empty">아직 진열된 돌이 없어요</span>

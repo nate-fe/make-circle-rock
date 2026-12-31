@@ -78,18 +78,19 @@ export function rankIndexFor(doneCount: number): number {
 }
 
 export const STAGES = [
-  { at: 0, name: "네모돌" },
-  { at: 0.2, name: "모난돌" },
-  { at: 0.4, name: "각진돌" },
-  { at: 0.6, name: "조약돌" },
-  { at: 0.8, name: "몽돌" },
-  { at: 1, name: "퇴근돌" },
+  { at: 0, name: "네모돌", adj: "네모" },
+  { at: 0.2, name: "모난돌", adj: "모난" },
+  { at: 0.4, name: "각진돌", adj: "각진" },
+  { at: 0.6, name: "조약돌", adj: "둥근" },
+  { at: 0.8, name: "몽돌", adj: "동글" },
+  { at: 1, name: "퇴근돌", adj: "퇴근" },
 ] as const;
 
-export function stageName(t: number): string {
-  let name: string = STAGES[0].name;
-  for (const s of STAGES) if (t >= s.at - 1e-9) name = s.name;
-  return name;
+/** kindName을 주면 "네모두부"…"퇴근두부"처럼 특별한 돌 이름으로 */
+export function stageName(t: number, kindName?: string): string {
+  let stage: (typeof STAGES)[number] = STAGES[0];
+  for (const s of STAGES) if (t >= s.at - 1e-9) stage = s;
+  return kindName ? stage.adj + kindName : stage.name;
 }
 
 export const COLORS = {

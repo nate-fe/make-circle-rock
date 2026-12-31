@@ -1,5 +1,6 @@
 import { clockInfo } from "./clock";
 import { roundness } from "./checkin";
+import { kindById } from "./kinds";
 import { fillName, itemById } from "./items";
 import type { SaveData } from "./types";
 
@@ -52,6 +53,8 @@ export function ambientLine(save: SaveData, now: Date, rnd = Math.random): strin
   if (t >= 1) {
     return info.msLeft >= 3 * 3600_000 ? lineOf("earlyDone") : lineOf("done");
   }
+  const kind = kindById(today.kind);
+  if (kind && rnd() < 0.3) return pick(kind.idle, rnd);
   if (info.phase === "before") return lineOf("before");
   if (today.rub === 0 && rnd() < 0.5) return lineOf("newRock");
   const h = info.msLeft / 3600_000;

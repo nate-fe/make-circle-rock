@@ -34,6 +34,7 @@ npm run build
 | `src/lib/input.ts` | 초당 문지름 제한 (토큰 통) |
 | `src/lib/shape.ts` | `rockShape(seed, t)` 네모→원 외곽선, `rockColors(t, color)` |
 | `src/lib/colors.ts` | 기본 돌 색 8가지 + 직접 고른 색(`#rrggbb`)으로 팔레트 만들기 |
+| `src/lib/kinds.ts` | 특별한 돌 4종 (가격, 색, 가루, 대사). 겉모습은 `RockSvg.tsx`의 `KindTexture` |
 | `src/lib/clock.ts` | 출퇴근 상태, 도장 가능 여부 |
 | `src/lib/date.ts` · `rng.ts` | 로컬 날짜 키, 날짜 시드 난수 (mulberry32) |
 | `src/lib/shelf.ts` | 진열장 월 달력 칸 |
@@ -47,7 +48,8 @@ npm run build
 | `src/components/WorkTimeline.tsx` | "출근 후 / 퇴근까지" 통합 시계와 진행 바 |
 | `src/components/CoinTip.tsx` | 코인 칩을 누르면 뜨는 "퇴근포인트 모으는 법" 쪽지 |
 | `src/components/Cheat.tsx` | 광고 치트키 제안 카드, 광고 화면 (지금은 가짜 광고) |
-| `src/components/CheckinSheet.tsx` | 매일 출근 체크인 (출퇴근 시간 + 오늘 돌 색) |
+| `src/components/CheckinSheet.tsx` | 매일 출근 체크인 (출퇴근 시간 + 오늘의 돌 + 색) |
+| `src/components/KindPicker.tsx` | 오늘의 돌 고르기 (보통 돌 + 포인트로 바꾸는 특별한 돌) |
 | `src/components/ColorPicker.tsx` | 돌 색 고르기 (기본 8색 + 직접 고르기) |
 | `src/components/` 나머지 | RockSvg, 진열장·상점·설정 시트, 사진 창, 이름 대화상자, 아이콘 |
 

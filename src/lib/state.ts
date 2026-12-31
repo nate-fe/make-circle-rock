@@ -2,6 +2,7 @@ import { CHEAT, DEFAULT_NAME, NAME_MAX, RANKS, REWARD, RUB_PER_LEVEL, STORAGE_KE
 import { maxLevel, levelOf, roundness } from "./checkin";
 import { addDays, atTime, dateKey, isWeekend } from "./date";
 import { ITEMS, itemById } from "./items";
+import { kindById } from "./kinds";
 import { recordMs } from "./record";
 import type { Rock, SaveData } from "./types";
 
@@ -9,7 +10,7 @@ export type GameEvent =
   | { type: "level"; lv: number }
   | { type: "done" }
   | { type: "promote"; rank: number }
-  | { type: "stamp" }
+  | { type: "stamp"; paid: boolean }
   | { type: "coins"; amount: number };
 
 export function defaultSave(): SaveData {
@@ -195,8 +196,11 @@ export function checkIn(save: SaveData, now: Date, inT: string, outT: string): S
   return { ...save, today, defIn: inT, defOut: outT, streak, best: Math.max(save.best, streak) };
 }
 
+/** 휴무로 바꾼다. 아직 안 문지른 특별한 돌은 포인트를 돌려준다. */
 export function takeDayOff(save: SaveData, now: Date): SaveData {
   const key = dateKey(now);
+  const cur = save.today;
+  const refund = cur?.date === key && cur.rub === 0 ? (kindById(cur.kind)?.price ?? 0) : 0;
   const today: Rock = {
     date: key,
     no: 0,
@@ -212,7 +216,7 @@ export function takeDayOff(save: SaveData, now: Date): SaveData {
     off: true,
   };
   // 출근했다가 휴무로 바꾼 경우 오늘 몫의 연속 출근을 뺀다
-  return { ...save, today, streak: streakUntil(save.shelf, key) };
+  return { ...save, coins: save.coins + refund, today, streak: streakUntil(save.shelf, key) };
 }
 
 /** 체크인 후 시간 수정. 문지른 횟수는 유지. */
@@ -281,8 +285,10 @@ export function stamp(save: SaveData, now: Date, events: GameEvent[]): SaveData 
   const today = save.today;
   if (!today || today.off || today.stamp) return save;
   if (now.getTime() < atTime(today.date, today.outT).getTime()) return save;
-  events.push({ type: "stamp" });
-  return { ...save, coins: save.coins + REWARD.stamp, today: { ...today, stamp: true } };
+  // 휴무로 바꿨다가 다시 출근하면 오늘 돌이 새로 만들어지므로, 받은 날짜는 돌이 아니라 저장 데이터에 남긴다
+  const paid = save.stampPaidOn !== today.date;
+  events.push({ type: "stamp", paid });
+  return { ...save, coins: save.coins + (paid ? REWARD.stamp : 0), stampPaidOn: today.date, today: { ...today, stamp: true } };
 }
 
 // ---------- 이름 ----------
@@ -300,6 +306,16 @@ export function setName(save: SaveData, name: string, scope: "today" | "always")
 export function setColor(save: SaveData, color: string): SaveData {
   const today = save.today ? { ...save.today, color } : null;
   return { ...save, color, today };
+}
+
+// ---------- 특별한 돌 ----------
+
+/** 오늘 돌을 포인트로 특별한 돌과 바꾼다. 하루에 한 번이고, 문지른 횟수는 그대로 이어진다. */
+export function exchangeKind(save: SaveData, id: string): SaveData {
+  const kind = kindById(id);
+  const today = save.today;
+  if (!kind || !today || today.off || today.kind || save.coins < kind.price) return save;
+  return { ...save, coins: save.coins - kind.price, today: { ...today, kind: kind.id } };
 }
 
 // ---------- 상점 ----------
