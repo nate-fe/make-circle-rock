@@ -22,7 +22,7 @@ import { track } from "@/lib/analytics";
 import { canStamp, clockInfo } from "@/lib/clock";
 import { dateKey, isNewYear } from "@/lib/date";
 import { termOf } from "@/lib/season";
-import { SeasonAlone } from "./SeasonProp";
+import { SeasonAlone, coversHint } from "./SeasonProp";
 import Tteokguk from "./Tteokguk";
 import { ITEMS } from "@/lib/items";
 import { kindById, type RockKind } from "@/lib/kinds";
@@ -546,7 +546,7 @@ export default function Game() {
                   {CHEAT.multiplier}배 · {Math.ceil((boostUntil - Date.now()) / 1000)}초
                 </span>
               )}
-              {working && today!.rub === 0 && <p className={`hint ${isNewYear(today!.date) || termOf(today!.date)?.id === "sohan" ? "hint--low" : ""}`}>돌을 문질러 보세요</p>}
+              {working && today!.rub === 0 && <p className={`hint ${isNewYear(today!.date) || coversHint(termOf(today!.date)?.id) ? "hint--low" : ""}`}>돌을 문질러 보세요</p>}
             </div>
             {working && (
               <div className="meter">

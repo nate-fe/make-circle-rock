@@ -11,7 +11,7 @@ import { takeDayOff, setColor, applyCheat, canOfferCheat, markOffer, bestRecord,
 import { clockInfo, canStamp } from "./clock";
 import { exchangeKind } from "./state";
 import { ROCK_KINDS } from "./kinds";
-import { TERMS, termOf } from "./season";
+import { TERMS, termOf, termOnDate } from "./season";
 import { stageName } from "./config";
 
 describe("maxLevel", () => {
@@ -242,28 +242,48 @@ it("떡국은 매년 1월 1일에만", () => {
 });
 
 describe("절기", () => {
-  const day = (year: number) =>
-    TERMS.map((t) => {
-      for (let d = `${year}-01-01`; d < `${year}-03-01`; d = addDays(d, 1)) if (termOf(d)?.id === t.id) return d.slice(5);
-    });
-
-  it("공식 날짜와 같다 (소한, 대한, 입춘, 우수)", () => {
-    expect(day(2024)).toEqual(["01-06", "01-20", "02-04", "02-19"]);
-    expect(day(2025)).toEqual(["01-05", "01-20", "02-03", "02-18"]);
-    expect(day(2026)).toEqual(["01-05", "01-20", "02-04", "02-19"]);
-    expect(day(2027)).toEqual(["01-05", "01-20", "02-04", "02-19"]);
-  });
-  it("한 해에 절기마다 딱 하루", () => {
-    for (let y = 2027; y <= 2036; y++) {
-      const hits: string[] = [];
-      for (let d = `${y}-01-01`; d <= `${y}-12-31`; d = addDays(d, 1)) {
-        const t = termOf(d);
-        if (t) hits.push(t.id);
-      }
-      expect(hits).toEqual(TERMS.map((t) => t.id));
+  const year = (y: number) => {
+    const hits: [string, string][] = [];
+    for (let d = `${y}-01-01`; d <= `${y}-12-31`; d = addDays(d, 1)) {
+      const t = termOnDate(d);
+      if (t) hits.push([t.name, d.slice(5)]);
     }
+    return hits;
+  };
+
+  it("소한·대한·입춘·우수가 공식 날짜와 같다", () => {
+    const four = (y: number) => year(y).slice(0, 4).map((h) => h[1]);
+    expect(four(2024)).toEqual(["01-06", "01-20", "02-04", "02-19"]);
+    expect(four(2025)).toEqual(["01-05", "01-20", "02-03", "02-18"]);
+    expect(four(2026)).toEqual(["01-05", "01-20", "02-04", "02-19"]);
+    expect(four(2027)).toEqual(["01-05", "01-20", "02-04", "02-19"]);
   });
-  it("날짜가 아니면 없음", () => {
+  it("2027년 날짜가 공개된 절기표와 같다", () => {
+    const by = Object.fromEntries(year(2027));
+    expect(by).toMatchObject({
+      경칩: "03-06",
+      춘분: "03-21",
+      망종: "06-06",
+      하지: "06-21",
+      소서: "07-07",
+      대서: "07-23",
+      입추: "08-08",
+      추분: "09-23",
+      한로: "10-08",
+      상강: "10-24",
+      입동: "11-08",
+      소설: "11-22",
+      대설: "12-07",
+      동지: "12-22",
+    });
+  });
+  it("한 해에 24절기가 순서대로 하루씩", () => {
+    for (let y = 2027; y <= 2036; y++) expect(year(y).map((h) => h[0])).toEqual(TERMS.map((t) => t.name));
+  });
+  it("소품을 시작하기 전 돌은 그대로", () => {
+    expect(termOnDate("2026-12-22")?.id).toBe("dongji");
+    expect(termOf("2026-12-22")).toBeUndefined();
+    expect(termOf("2027-12-22")?.id).toBe("dongji");
     expect(termOf("swatch")).toBeUndefined();
   });
 });
