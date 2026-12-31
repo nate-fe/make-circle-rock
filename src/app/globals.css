@@ -2212,6 +2212,26 @@ button:disabled {
   font-size: 23px;
 }
 
+.legal h3 {
+  margin: 18px 0 4px;
+  font-size: 16px;
+}
+
+.legal dl {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 14px;
+}
+
+.legal dt {
+  color: var(--ink-2);
+}
+
+.legal dd {
+  margin: 0;
+}
+
 .legal p,
 .legal ul {
   margin: 0 0 10px;

@@ -44,6 +44,10 @@ export const STORAGE_KEY = "toegeun-dol-v3";
 /** 만든 사람. 메인 화면 아래, 사진 맨 아래 줄에 들어간다 */
 export const CREDIT = "@_zeened";
 export const CREDIT_URL = "https://www.instagram.com/_zeened/";
+/**
+ * 개인정보처리방침의 개인정보 보호책임자. 비어 있으면 페이지에 "작성 예정"으로 나온다.
+ */
+export const PRIVACY_OFFICER = { name: "윤지은", email: "yoonzeen@nate.com" };
 /** 링크 미리보기(OG)와 대표 주소에 쓰는 사이트 주소 */
 export const SITE_URL = "https://makecirclerock.com";
 
