@@ -5,7 +5,7 @@ import Sheet from "./Sheet";
 import { formatDuration, maxLevel, workMinutes } from "@/lib/checkin";
 import { isWeekend, longDate } from "@/lib/date";
 import { DEFAULT_COLOR, colorById } from "@/lib/colors";
-import { kindById } from "@/lib/kinds";
+import { kindById, kindsOpen } from "@/lib/kinds";
 import ColorPicker from "./ColorPicker";
 import { CoinIcon } from "./Icons";
 import KindPicker from "./KindPicker";
@@ -32,6 +32,7 @@ export default function CheckinSheet({ open, dateKey, initialIn, initialOut, ini
   const [kindId, setKind] = useState<string | undefined>(currentKind);
   const kind = kindById(kindId);
   const buying = !currentKind && kind;
+  const canPick = !currentKind && kindsOpen(dateKey);
   const weekend = isWeekend(dateKey);
   const [working, setWorking] = useState(editing || !weekend);
   const lv = maxLevel(inT, outT);
@@ -58,17 +59,19 @@ export default function CheckinSheet({ open, dateKey, initialIn, initialOut, ini
             </label>
           </div>
           <div className="checkin__color">
-            <p className="checkin__label checkin__label--row">
-              <span>
-                오늘의 돌 · <b>{kind?.name ?? "보통 돌"}</b>
-              </span>
-              {!currentKind && (
-                <span className="checkin__coins" aria-label={`가진 퇴근포인트 ${coins}`}>
-                  <CoinIcon size={14} /> {coins.toLocaleString()}
+            {(canPick || kind) && (
+              <p className="checkin__label checkin__label--row">
+                <span>
+                  오늘의 돌 · <b>{kind?.name ?? "보통 돌"}</b>
                 </span>
-              )}
-            </p>
-            {!currentKind && <KindPicker value={kindId} coins={coins} color={color} onChange={setKind} />}
+                {canPick && (
+                  <span className="checkin__coins" aria-label={`가진 퇴근포인트 ${coins}`}>
+                    <CoinIcon size={14} /> {coins.toLocaleString()}
+                  </span>
+                )}
+              </p>
+            )}
+            {canPick && <KindPicker value={kindId} coins={coins} color={color} onChange={setKind} />}
             <div className="checkin__sub">
               {kind ? (
                 <p className="checkin__desc">

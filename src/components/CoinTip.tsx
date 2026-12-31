@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { REWARD } from "@/lib/config";
+import { dateKey } from "@/lib/date";
+import { kindsOpen } from "@/lib/kinds";
 
 /** 코인 칩을 누르면 아래로 펼쳐지는 "퇴근포인트 모으는 법" 쪽지. 바깥을 누르거나 Esc면 닫힌다. */
 export default function CoinTip({ onClose }: { onClose: () => void }) {
@@ -40,7 +42,9 @@ export default function CoinTip({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      <p className="coin-tip__foot">모은 포인트는 꾸미기 상점에서 쓰거나, 출근할 때 특별한 돌로 바꿔요.</p>
+      <p className="coin-tip__foot">
+        {kindsOpen(dateKey(new Date())) ? "모은 포인트는 꾸미기 상점에서 쓰거나, 출근할 때 특별한 돌로 바꿔요." : "모은 포인트는 꾸미기 상점에서 써요."}
+      </p>
     </div>
   );
 }

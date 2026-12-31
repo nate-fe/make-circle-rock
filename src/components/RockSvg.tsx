@@ -1,5 +1,9 @@
 import { useId } from "react";
 import { CX, CY, VB_H, VB_W, rockColors, rockShape, type RockShape } from "@/lib/shape";
+import { isNewYear } from "@/lib/date";
+import { termOf } from "@/lib/season";
+import SeasonProp from "./SeasonProp";
+import Tteokguk from "./Tteokguk";
 import { ITEMS, itemById, type Geo } from "@/lib/items";
 
 export type Face = "idle" | "rub" | "level" | "done" | "over" | "off";
@@ -65,6 +69,20 @@ export default function RockSvg({
     .filter((i): i is (typeof ITEMS)[number] => !!i)
     .filter((i) => !thumb || i.slot === "head")
     .sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot));
+  // 절기 당일의 소품. 산 꾸밈이 먼저라서, 머리나 귀에 쓴 게 있으면 양보한다
+  const term = termOf(seed)?.id;
+  const season = (layer: "back" | "on" | "front") =>
+    term && (
+      <SeasonProp
+        term={term}
+        layer={layer}
+        geo={geo}
+        tilt={tilt}
+        thumb={thumb}
+        hatTaken={worn.some((i) => i.slot === "head")}
+        earsTaken={wear.includes("headphones")}
+      />
+    );
   const back = worn.filter((i) => i.layer === "back");
   const front = worn.filter((i) => i.layer !== "back");
 
@@ -98,6 +116,7 @@ export default function RockSvg({
       {/* 바닥 그림자 */}
       <ellipse cx={CX} cy={box.maxY + 7} rx={(box.maxX - box.minX) * 0.42} ry={thumb ? 10 : 8} fill="#4a3f33" opacity={0.14} />
 
+      {season("back")}
       {back.map((it) => (
         <g key={it.id} data-item={it.id}>
           {it.draw(geo)}
@@ -223,11 +242,20 @@ export default function RockSvg({
         </g>
       )}
 
+      {season("on")}
       {front.map((it) => (
         <g key={it.id} data-item={it.id} transform={it.slot === "head" ? `rotate(${tilt} ${CX} ${CY})` : undefined}>
           {it.draw(geo)}
         </g>
       ))}
+
+      {season("front")}
+      {/* 새해 첫날의 떡국: 맨 앞, 새긴 이름 아래 */}
+      {isNewYear(seed) && (
+        <g transform={`translate(${CX} ${thumb ? CY + 68 : CY + 98})`}>
+          <Tteokguk />
+        </g>
+      )}
     </svg>
   );
 }

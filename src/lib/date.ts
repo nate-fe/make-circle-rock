@@ -17,6 +17,11 @@ export function addDays(key: string, n: number): string {
   return dateKey(d);
 }
 
+/** 새해 첫날(1월 1일)인지. 이날 돌 앞에는 떡국이 놓인다. */
+export function isNewYear(key: string): boolean {
+  return /^\d{4}-01-01$/.test(key);
+}
+
 export function isWeekend(key: string): boolean {
   const day = parseDateKey(key).getDay();
   return day === 0 || day === 6;

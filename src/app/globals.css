@@ -399,6 +399,11 @@ button:disabled {
   animation: hint 1.8s ease-in-out infinite;
 }
 
+/* 떡국이 놓인 날은 그릇 아래로 */
+.hint--low {
+  bottom: -20px;
+}
+
 @keyframes hint {
   0%,
     100% {
@@ -675,6 +680,12 @@ button:disabled {
   align-self: center;
   font-size: 13px;
   color: var(--ink-3);
+}
+
+.offshelf__soup {
+  display: block;
+  width: 120px;
+  margin: 14px auto 0;
 }
 
 .offshelf__more {

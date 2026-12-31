@@ -1,6 +1,7 @@
 import { clockInfo } from "./clock";
 import { roundness } from "./checkin";
 import { kindById } from "./kinds";
+import { termOf } from "./season";
 import { fillName, itemById } from "./items";
 import type { SaveData } from "./types";
 
@@ -39,7 +40,8 @@ export function lineOf(key: LineKey, vars: Record<string, string> = {}): string 
 export function ambientLine(save: SaveData, now: Date, rnd = Math.random): string {
   const today = save.today;
   if (!today) return lineOf("noCheckin");
-  if (today.off) return lineOf("off");
+  const term = termOf(today.date);
+  if (today.off) return term && rnd() < 0.5 ? pick(term.lines, rnd) : lineOf("off");
 
   const worn = save.wear.map(itemById).filter(Boolean);
   const slots = new Set(worn.map((i) => i!.slot));
@@ -53,6 +55,7 @@ export function ambientLine(save: SaveData, now: Date, rnd = Math.random): strin
   if (t >= 1) {
     return info.msLeft >= 3 * 3600_000 ? lineOf("earlyDone") : lineOf("done");
   }
+  if (term && rnd() < 0.3) return pick(term.lines, rnd);
   const kind = kindById(today.kind);
   if (kind && rnd() < 0.3) return pick(kind.idle, rnd);
   if (info.phase === "before") return lineOf("before");

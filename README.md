@@ -50,6 +50,8 @@ npm run build
 | `src/components/Cheat.tsx` | 광고 치트키 제안 카드, 광고 화면 (지금은 가짜 광고) |
 | `src/components/CheckinSheet.tsx` | 매일 출근 체크인 (출퇴근 시간 + 오늘의 돌 + 색) |
 | `src/components/KindPicker.tsx` | 오늘의 돌 고르기 (보통 돌 + 포인트로 바꾸는 특별한 돌) |
+| `src/lib/season.ts` · `src/components/SeasonProp.tsx` | 24절기 날짜 계산(태양 황경)과 대사 · 절기 당일 소품 그림 |
+| `src/components/Tteokguk.tsx` | 1월 1일 돌 앞에 놓이는 떡국 그림 |
 | `src/components/ColorPicker.tsx` | 돌 색 고르기 (기본 8색 + 직접 고르기) |
 | `src/components/` 나머지 | RockSvg, 진열장·상점·설정 시트, 사진 창, 이름 대화상자, 아이콘 |
 

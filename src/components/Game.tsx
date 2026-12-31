@@ -20,7 +20,10 @@ import { newBucket, takeRubs, type RubBucket } from "@/lib/input";
 import { realAds, requestReward } from "@/lib/ads";
 import { track } from "@/lib/analytics";
 import { canStamp, clockInfo } from "@/lib/clock";
-import { dateKey } from "@/lib/date";
+import { dateKey, isNewYear } from "@/lib/date";
+import { termOf } from "@/lib/season";
+import { SeasonAlone } from "./SeasonProp";
+import Tteokguk from "./Tteokguk";
 import { ITEMS } from "@/lib/items";
 import { kindById, type RockKind } from "@/lib/kinds";
 import { ambientLine, lineOf, pick } from "@/lib/lines";
@@ -515,7 +518,7 @@ export default function Game() {
         </div>
 
         {today?.off ? (
-          <OffShelf rocks={rocks} onOpen={() => setSheet("shelf")} />
+          <OffShelf rocks={rocks} date={today.date} onOpen={() => setSheet("shelf")} />
         ) : (
           <>
             <div
@@ -543,7 +546,7 @@ export default function Game() {
                   {CHEAT.multiplier}배 · {Math.ceil((boostUntil - Date.now()) / 1000)}초
                 </span>
               )}
-              {working && today!.rub === 0 && <p className="hint">돌을 문질러 보세요</p>}
+              {working && today!.rub === 0 && <p className={`hint ${isNewYear(today!.date) || termOf(today!.date)?.id === "sohan" ? "hint--low" : ""}`}>돌을 문질러 보세요</p>}
             </div>
             {working && (
               <div className="meter">
@@ -684,12 +687,12 @@ export default function Game() {
             const kind = kindById(kindId);
             if (kind && today?.kind !== kind.id && saveRef.current?.today?.kind === kind.id) {
               say(kind.hello, 6000);
-            } else if (first) say(lineOf("newRock"), 6000);
+            } else if (first) say(termOf(dateKey(new Date()))?.lines[0] ?? lineOf("newRock"), 6000);
           }}
           onOff={() => {
             commit((s) => takeDayOff(s, new Date()));
             setSheet(null);
-            say(lineOf("off"), 6000);
+            say(termOf(dateKey(new Date()))?.lines[0] ?? lineOf("off"), 6000);
           }}
         />
       )}
@@ -766,7 +769,9 @@ export default function Game() {
   );
 }
 
-function OffShelf({ rocks, onOpen }: { rocks: import("@/lib/types").Rock[]; onOpen: () => void }) {
+function OffShelf({ rocks, date, onOpen }: { rocks: import("@/lib/types").Rock[]; date: string; onOpen: () => void }) {
+  const newYear = isNewYear(date);
+  const term = termOf(date);
   const recent = rocks.filter((r) => !r.off).slice(-5);
   return (
     <button className="offshelf" onClick={onOpen} aria-label="진열장 열기">
@@ -780,6 +785,16 @@ function OffShelf({ rocks, onOpen }: { rocks: import("@/lib/types").Rock[]; onOp
           <span className="offshelf__empty">아직 진열된 돌이 없어요</span>
         )}
       </div>
+      {newYear && (
+        <svg className="offshelf__soup" viewBox="-60 -18 120 68" role="img" aria-label="떡국">
+          <Tteokguk />
+        </svg>
+      )}
+      {term && (
+        <svg className="offshelf__soup" viewBox="-66 -34 132 90" role="img" aria-label={`${term.name} 소품`}>
+          <SeasonAlone term={term.id} />
+        </svg>
+      )}
       <p className="offshelf__more">진열장 보기</p>
     </button>
   );

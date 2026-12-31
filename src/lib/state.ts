@@ -2,7 +2,7 @@ import { CHEAT, DEFAULT_NAME, NAME_MAX, RANKS, REWARD, RUB_PER_LEVEL, STORAGE_KE
 import { maxLevel, levelOf, roundness } from "./checkin";
 import { addDays, atTime, dateKey, isWeekend } from "./date";
 import { ITEMS, itemById } from "./items";
-import { kindById } from "./kinds";
+import { kindById, kindsOpen } from "./kinds";
 import { recordMs } from "./record";
 import type { Rock, SaveData } from "./types";
 
@@ -314,7 +314,7 @@ export function setColor(save: SaveData, color: string): SaveData {
 export function exchangeKind(save: SaveData, id: string): SaveData {
   const kind = kindById(id);
   const today = save.today;
-  if (!kind || !today || today.off || today.kind || save.coins < kind.price) return save;
+  if (!kind || !today || today.off || today.kind || !kindsOpen(today.date) || save.coins < kind.price) return save;
   return { ...save, coins: save.coins - kind.price, today: { ...today, kind: kind.id } };
 }
 

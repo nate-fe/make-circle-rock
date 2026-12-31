@@ -71,6 +71,13 @@ export const ROCK_KINDS: RockKind[] = [
   },
 ];
 
+/** 특별한 돌을 여는 날. 이날 0시(기기 시각)부터 체크인에 나온다. */
+export const KINDS_FROM = "2027-01-01";
+
+export function kindsOpen(dateKey: string): boolean {
+  return dateKey >= KINDS_FROM;
+}
+
 export function kindById(id: string | undefined): RockKind | undefined {
   return ROCK_KINDS.find((k) => k.id === id);
 }

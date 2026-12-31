@@ -5,12 +5,13 @@ import { formatRecord, recordMs, recordPhrase } from "./record";
 import { atTime } from "./date";
 import { CHEAT, RUB_PER_LEVEL } from "./config";
 import { newBucket, takeRubs } from "./input";
-import { dateKey } from "./date";
+import { addDays, dateKey, isNewYear } from "./date";
 import { rockColors, rockShape } from "./shape";
 import { takeDayOff, setColor, applyCheat, canOfferCheat, markOffer, bestRecord, checkIn, defaultSave, rollover, rub, stamp, editTimes, buy, wearItem, type GameEvent } from "./state";
 import { clockInfo, canStamp } from "./clock";
 import { exchangeKind } from "./state";
 import { ROCK_KINDS } from "./kinds";
+import { TERMS, termOf } from "./season";
 import { stageName } from "./config";
 
 describe("maxLevel", () => {
@@ -235,6 +236,38 @@ describe("돌 색깔", () => {
   });
 });
 
+it("떡국은 매년 1월 1일에만", () => {
+  expect(["2027-01-01", "2028-01-01"].every(isNewYear)).toBe(true);
+  expect(["2026-12-31", "2027-01-02", "2027-11-01", "2027-01-11", "swatch"].some(isNewYear)).toBe(false);
+});
+
+describe("절기", () => {
+  const day = (year: number) =>
+    TERMS.map((t) => {
+      for (let d = `${year}-01-01`; d < `${year}-03-01`; d = addDays(d, 1)) if (termOf(d)?.id === t.id) return d.slice(5);
+    });
+
+  it("공식 날짜와 같다 (소한, 대한, 입춘, 우수)", () => {
+    expect(day(2024)).toEqual(["01-06", "01-20", "02-04", "02-19"]);
+    expect(day(2025)).toEqual(["01-05", "01-20", "02-03", "02-18"]);
+    expect(day(2026)).toEqual(["01-05", "01-20", "02-04", "02-19"]);
+    expect(day(2027)).toEqual(["01-05", "01-20", "02-04", "02-19"]);
+  });
+  it("한 해에 절기마다 딱 하루", () => {
+    for (let y = 2027; y <= 2036; y++) {
+      const hits: string[] = [];
+      for (let d = `${y}-01-01`; d <= `${y}-12-31`; d = addDays(d, 1)) {
+        const t = termOf(d);
+        if (t) hits.push(t.id);
+      }
+      expect(hits).toEqual(TERMS.map((t) => t.id));
+    }
+  });
+  it("날짜가 아니면 없음", () => {
+    expect(termOf("swatch")).toBeUndefined();
+  });
+});
+
 describe("도장 보상은 하루 한 번", () => {
   const at = (d: number, h: number) => new Date(2026, 10, d, h);
 
@@ -263,7 +296,7 @@ describe("도장 보상은 하루 한 번", () => {
 });
 
 describe("특별한 돌", () => {
-  const now = new Date(2026, 10, 6, 9);
+  const now = new Date(2027, 0, 6, 9);
   const start = (coins: number) => checkIn({ ...defaultSave(), coins }, now, "09:00", "18:00");
 
   it("포인트를 내고 바꾸고, 하루에 한 번만 바꾼다", () => {
@@ -302,10 +335,18 @@ describe("특별한 돌", () => {
     expect(takeDayOff(rub(s, 10, [], now), now).coins).toBe(70);
   });
   it("진열장에 남고 다음 날은 보통 돌", () => {
-    const next = new Date(2026, 10, 7, 9);
+    const next = new Date(2027, 0, 7, 9);
     const s = checkIn(rollover(exchangeKind(start(100), "tofu"), next), next, "09:00", "18:00");
     expect(s.shelf[0].kind).toBe("tofu");
     expect(s.today!.kind).toBeUndefined();
+  });
+  it("2027년 1월 1일 0시부터 열린다", () => {
+    const eve = new Date(2026, 11, 31, 23, 59, 59);
+    const s = checkIn({ ...defaultSave(), coins: 100 }, eve, "09:00", "18:00");
+    expect(exchangeKind(s, "tofu")).toBe(s);
+    const open = new Date(2027, 0, 1, 0, 0, 0);
+    const n = exchangeKind(checkIn(rollover(s, open), open, "09:00", "18:00"), "tofu");
+    expect(n.today!.kind).toBe("tofu");
   });
   it("색과 단계 이름", () => {
     for (const k of ROCK_KINDS) expect(rockColors(1, "jade", k.id).light).toBe(k.palette.round[0]);
